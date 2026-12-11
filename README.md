@@ -11,30 +11,30 @@ Classical electrical analogies for network flows face two structural bottlenecks
 1. **Commodity mixing:** A single scalar nodal potential $`U`$ cannot route multiple Origin–Destination (OD) pairs simultaneously without mixing commodities across different destinations.
 2. **Directed cycles:** Real transportation and backbone networks contain two-way links and directed cycles, where global acyclic potential orderings do not exist.
 
-We resolve both bottlenecks simultaneously without storing or enumerating paths, requiring only $`\mathcal{O}(|\mathcal{V}||\mathcal{E}|)`$ memory:
+We resolve both bottlenecks simultaneously without storing or enumerating paths, requiring only $`O(|V||E|)`$ memory:
 
-* **Destination-Based Kirchhoff Decomposition:** All OD pairs sharing destination $`d \in \mathcal{V}`$ are grouped into a single grounded Kirchhoff circuit with nodal potential $`U^{(d)}`$ where $`U_d^{(d)}`$ = 0, reducing 552 OD commodities to 24 independent sparse nodal Laplacians coupled solely through total link flows $`f_i`$ = $`\sum_{d} f_i^{(d)}`$.
-* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing the diode KKT condition $`U_u^{(d)} - U_v^{(d)}`$ > 0 automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
+* **Destination-Based Kirchhoff Decomposition:** All OD pairs sharing destination $`d \in V`$ are grouped into a single grounded Kirchhoff circuit with potential $`U`$ grounded at node $`d`$, reducing 552 OD commodities to 24 independent sparse nodal Laplacians coupled solely through total link flows $`f_i`$.
+* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing positive diode potential drop $`U_u - U_v > 0`$ automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
 
 ---
 
 ## 2. Physics-Informed Curvature Preconditioning
 
-Under standard Bureau of Public Roads (BPR) link latency functions $`t_i(f_i) = t_{0,i}(1 + 0.15(f_i/C_i)^4)`$ with integral Beckmann objective $`D(f)`$ = $`\sum_{i=1}^{m} \int_0^{f_i} t_i(x)\,dx`$ of barrier order $`p = 5`$, first-order methods suffer from severe zigzagging near congestion walls.
+Under standard Bureau of Public Roads (BPR) link latency functions $`t_i(f_i) = t_{0,i}(1 + 0.15(f_i/C_i)^4)`$ with integral Beckmann objective $`D(f)`$ of barrier order $`p = 5`$, first-order methods suffer from severe zigzagging near congestion walls.
 
-Let $`F^{(d)}`$ = $`\sum_{o \neq d} \mathrm{OD}_{o,d}`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}}`$ = $`\min_j t_j(f_j)`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law at order $`k = 2`$ with dimensionless arc multipliers $`\lambda_i^{(d)}`$:
+Let $`F_d`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}}`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law at order $`k = 2`$ with dimensionless arc multipliers $`\lambda_i`$:
 
-$$G_i^{(d)} = \frac{F^{(d)}}{\lambda_i^{(d)} t_i(f_i)}, \qquad \lambda_i^{(d)} = \frac{F^{(d)}}{f_i^{(d)}} \left(\frac{t_i(f_i)}{t_{\mathrm{ref}}}\right)^{\gamma}$$
+$$G_i^{(d)} = \frac{F_d}{\lambda_i^{(d)} t_i(f_i)}, \qquad \lambda_i^{(d)} = \frac{F_d}{f_i^{(d)}} \left(\frac{t_i(f_i)}{t_{\mathrm{ref}}}\right)^{\gamma}$$
 
-Setting the curvature-matching exponent to $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$ tunes the effective arc resistance $`R_i \propto t_i(f_i)^{1 + 1/p} \sim D^{(2)}(f_i) f_i`$ to match the second-order curvature of the BPR barrier. **This turns the linear Kirchhoff Laplacian into a built-in diagonal Newton-like preconditioner without computing Hessian matrices**, while decaying $`\gamma \to 0`$ drives $`\lambda_i^{(d)} \to F^{(d)} / f_i^{(d)}`$, making regularization vanish smoothly into the exact unregularized Wardrop equilibrium.
+Setting the curvature-matching exponent to $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$ tunes the effective arc resistance to match the second-order curvature of the BPR barrier. **This turns the linear Kirchhoff Laplacian into a built-in diagonal Newton-like preconditioner without computing Hessian matrices**, while decaying $`\gamma \to 0`$ drives $`\lambda_i \to F_d / f_{i,d}`$, making regularization vanish smoothly into the exact unregularized Wardrop equilibrium.
 
 ---
 
 ## 3. Sioux Falls Symmetric Single-Thread Benchmark (24 Nodes, 76 Links, 552 OD Pairs)
 
-All three algorithms are implemented in pure standard Go without external libraries and evaluated under **strictly symmetric single-thread CPU conditions** (identical initialization, identical exact line search, and per-iteration relative gap checks) on the full Sioux Falls network with BPR delay functions ($`p = 5`$, ~360,600 total trips):
+All three algorithms are implemented in pure standard Go without external libraries and evaluated under **strictly symmetric single-thread CPU conditions** (identical initialization, identical exact line search, and per-iteration relative gap checks) on the full Sioux Falls network with BPR delay functions at barrier order $`p = 5`$ (~360,600 total trips):
 
-### Method 1: Single-Thread Sparse Kron–Kirchhoff (24-Dest PCG + Warm Start, $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$)
+### Method 1: Single-Thread Sparse Kron–Kirchhoff (24-Dest PCG + Warm Start, $`\gamma_{\mathrm{opt}} = 0.2`$)
 
 | Target Relative Gap | Iterations | Single-Thread Time (ms) | Beckmann Objective $`D(f)`$ |
 | :--- | :---: | :---: | :---: |
@@ -63,9 +63,9 @@ All three algorithms are implemented in pure standard Go without external librar
 
 ### Key Takeaways
 
-1. **11.5× Iteration Reduction & Faster Single-Thread Runtime at High Accuracy (`1.0e-05`):** Whereas first-order FW and CFW stall in sublinear zigzagging (`10,047` and `9,917` iterations, `263–266 ms`), curvature preconditioning ( $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$ ) reaches `1.0e-05` in **871 iterations (`234.413 ms`)** even on a single CPU thread.
+1. **11.5× Iteration Reduction & Faster Single-Thread Runtime at High Accuracy (`1.0e-05`):** Whereas first-order FW and CFW stall in sublinear zigzagging (`10,047` and `9,917` iterations, `263–266 ms`), curvature preconditioning with $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$ reaches `1.0e-05` in **871 iterations (`234.413 ms`)** even on a single CPU thread.
 2. **Strictly Deeper Objective Minimization:** Across every gap threshold, destination-decomposed Kirchhoff solves attain a strictly lower Beckmann objective (`4,287,094.15` vs. `4,287,144.22`).
-3. **Zero Path Storage & Natural Parallelism:** Requires only $`\mathcal{O}(|\mathcal{V}||\mathcal{E}|)`$ memory with no dynamic path trees, and the 24 destination Laplacians are embarrassingly parallel across CPU cores.
+3. **Zero Path Storage & Natural Parallelism:** Requires only $`O(|V||E|)`$ memory with no dynamic path trees, and the 24 destination Laplacians are embarrassingly parallel across CPU cores.
 
 ---
 
