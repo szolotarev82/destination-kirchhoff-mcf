@@ -13,20 +13,20 @@ Classical electrical analogies for network flows face two structural bottlenecks
 
 We resolve both bottlenecks simultaneously without storing or enumerating paths, requiring only $`\mathcal{O}(|\mathcal{V}||\mathcal{E}|)`$ memory:
 
-* **Destination-Based Kirchhoff Decomposition:** All OD pairs sharing destination $`d \in \mathcal{V}`$ are grouped into a single grounded Kirchhoff circuit with nodal potential $`U^{(d)}`$ and $`U_d^{(d)} = 0`$, reducing $`552`$ OD commodities to $`24`$ independent sparse nodal Laplacians coupled solely through total link flows $`f_i = \sum_{d} f_i^{(d)}`$.
-* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing the diode KKT condition $`U_u^{(d)} - U_v^{(d)} > 0`$ automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
+* **Destination-Based Kirchhoff Decomposition:** All OD pairs sharing destination $`d \in \mathcal{V}`$ are grouped into a single grounded Kirchhoff circuit with nodal potential $`U^{(d)}`$ where $`U_d^{(d)}`$ = 0, reducing 552 OD commodities to 24 independent sparse nodal Laplacians coupled solely through total link flows $`f_i`$ = $`\sum_{d} f_i^{(d)}`$.
+* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing the diode KKT condition $`U_u^{(d)} - U_v^{(d)}`$ > 0 automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
 
 ---
 
 ## 2. Physics-Informed Curvature Preconditioning
 
-Under standard Bureau of Public Roads (BPR) link latency functions $`t_i(f_i) = t_{0,i}(1 + 0.15(f_i/C_i)^4)`$ with integral Beckmann objective $`D(f) = \sum_{i=1}^{m} \int_0^{f_i} t_i(x)\,dx`$ of barrier order $`p = 5`$, first-order methods suffer from severe zigzagging near congestion walls.
+Under standard Bureau of Public Roads (BPR) link latency functions $`t_i(f_i) = t_{0,i}(1 + 0.15(f_i/C_i)^4)`$ with integral Beckmann objective $`D(f)`$ = $`\sum_{i=1}^{m} \int_0^{f_i} t_i(x)\,dx`$ of barrier order $`p = 5`$, first-order methods suffer from severe zigzagging near congestion walls.
 
-Let $`F^{(d)} = \sum_{o \neq d} \mathrm{OD}_{o,d}`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}} = \min_j t_j(f_j)`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law at order $`k = 2`$ with dimensionless arc multipliers $`\lambda_i^{(d)}`$:
+Let $`F^{(d)}`$ = $`\sum_{o \neq d} \mathrm{OD}_{o,d}`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}}`$ = $`\min_j t_j(f_j)`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law at order $`k = 2`$ with dimensionless arc multipliers $`\lambda_i^{(d)}`$:
 
 $$G_i^{(d)} = \frac{F^{(d)}}{\lambda_i^{(d)} t_i(f_i)}, \qquad \lambda_i^{(d)} = \frac{F^{(d)}}{f_i^{(d)}} \left(\frac{t_i(f_i)}{t_{\mathrm{ref}}}\right)^{\gamma}$$
 
-Setting the curvature-matching exponent to $`\gamma_{\mathrm{opt}} = 1/p = 1/5 = 0.2`$ tunes the effective arc resistance $`R_i \propto t_i(f_i)^{1 + 1/p} \sim D^{(2)}(f_i) f_i`$ to match the second-order curvature of the BPR barrier. **This turns the linear Kirchhoff Laplacian into a built-in diagonal Newton-like preconditioner without computing Hessian matrices**, while decaying $`\gamma \to 0`$ drives $`\lambda_i^{(d)} \to F^{(d)} / f_i^{(d)}`$, making regularization vanish smoothly into the exact unregularized Wardrop equilibrium.
+Setting the curvature-matching exponent to $`\gamma_{\mathrm{opt}} = 1/p = 0.2`$ tunes the effective arc resistance $`R_i \propto t_i(f_i)^{1 + 1/p} \sim D^{(2)}(f_i) f_i`$ to match the second-order curvature of the BPR barrier. **This turns the linear Kirchhoff Laplacian into a built-in diagonal Newton-like preconditioner without computing Hessian matrices**, while decaying $`\gamma \to 0`$ drives $`\lambda_i^{(d)} \to F^{(d)} / f_i^{(d)}`$, making regularization vanish smoothly into the exact unregularized Wardrop equilibrium.
 
 ---
 
