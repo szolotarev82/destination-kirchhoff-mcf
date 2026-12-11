@@ -11,18 +11,18 @@ Classical electrical analogies for network flows face two structural bottlenecks
 1. **Commodity mixing:** A single scalar nodal potential $`U`$ cannot route multiple Origin–Destination (OD) pairs simultaneously without mixing commodities across different destinations.
 2. **Directed cycles:** Real transportation and backbone networks contain two-way links and directed cycles, where global acyclic potential orderings do not exist.
 
-We resolve both bottlenecks simultaneously without storing or enumerating paths ($`\mathcal{O}(|\mathcal{V}||\mathcal{E}|)`$ memory):
+We resolve both bottlenecks simultaneously without storing or enumerating paths ( $\mathcal{O}(|\mathcal{V}||\mathcal{E}|)$ memory):
 
-* **Destination-Based Kirchhoff Decomposition ($`U^{(d)}`$):** All OD pairs sharing destination $`d \in \mathcal{V}`$ are grouped into a single grounded Kirchhoff circuit ($`U_d^{(d)} = 0`$), reducing $`552`$ OD commodities to $`24`$ independent sparse nodal Laplacians coupled solely through total link flows $`f_i = \sum_{d} f_i^{(d)}`$.
-* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing the diode KKT condition ($`U_u^{(d)} - U_v^{(d)} > 0`$) automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
+* **Destination-Based Kirchhoff Decomposition ( $U^{(d)}$ ):** All OD pairs sharing destination $`d \in \mathcal{V}`$ are grouped into a single grounded Kirchhoff circuit ( $U_d^{(d)} = 0$ ), reducing $`552`$ OD commodities to $`24`$ independent sparse nodal Laplacians coupled solely through total link flows $`f_i = \sum_{d} f_i^{(d)}`$.
+* **Implicit Bush Extraction via Diode Filtering:** On each destination circuit $`d`$, enforcing the diode KKT condition ( $U_u^{(d)} - U_v^{(d)} > 0$ ) automatically prunes opposing arcs and extracts a directed acyclic bush toward $`d`$ on every linear solve—without maintaining dynamic path trees.
 
 ---
 
-## 2. Physics-Informed Curvature Preconditioning ($`\gamma_{\mathrm{opt}} = 1/p`$)
+## 2. Physics-Informed Curvature Preconditioning ( $\gamma_{\mathrm{opt}} = 1/p$ )
 
 Under standard Bureau of Public Roads (BPR) link latency functions $`t_i(f_i) = t_{0,i}\big(1 + 0.15(f_i/C_i)^4\big)`$ (integral Beckmann objective $`D(f) = \sum_{i=1}^{m} \int_0^{f_i} t_i(x)\,dx`$ of barrier order $`p = 5`$), first-order methods suffer from severe zigzagging near congestion walls.
 
-Let $`F^{(d)} = \sum_{o \neq d} \mathrm{OD}_{o,d}`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}} = \min_j t_j(f_j)`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law ($`k = 2`$) with dimensionless arc multipliers $`\lambda_i^{(d)}`$:
+Let $`F^{(d)} = \sum_{o \neq d} \mathrm{OD}_{o,d}`$ denote the total trip demand destined for node $`d`$, and let $`t_{\mathrm{ref}} = \min_j t_j(f_j)`$ be the minimum current link latency across the network. Using the adaptive quadratic multiplicative conductance law ( $k = 2$ ) with dimensionless arc multipliers $`\lambda_i^{(d)}`$:
 
 $$G_i^{(d)} = \frac{F^{(d)}}{\lambda_i^{(d)} t_i(f_i)}, \qquad \lambda_i^{(d)} = \frac{F^{(d)}}{f_i^{(d)}} \left(\frac{t_i(f_i)}{t_{\mathrm{ref}}}\right)^{\gamma}$$
 
