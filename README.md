@@ -1,3 +1,4 @@
+[![DOI](https://zenodo.org/badge/github/1493002674.svg)](https://doi.org/10.5281/zenodo.25102616)
 # Destination-Decomposed Kirchhoff–Kron Solver for Multi-Commodity Network Flow
 
 A self-contained, zero-dependency Go implementation of **Destination-Decomposed Quadratic Kirchhoff–Kron Optimization** for solving multi-commodity Wardrop/Beckmann network equilibria on general graphs with cycles, benchmarked under strictly symmetric single-thread CPU conditions against **Classical Frank–Wolfe (FW)** and **Conjugate Frank–Wolfe (CFW)** on the canonical **24-node, 76-link, 552-OD-pair Sioux Falls network**.
